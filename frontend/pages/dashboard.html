@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>studymate panel</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <div class="dashboard">
+    <div class="sidebar">
+      <h2>studymate</h2>
+
+      <ul>
+        <li><a href="dashboard.html" class="active">ana sayfa</a></li>
+        <li><a href="courses.html">derslerim</a></li>
+        <li><a href="tasks.html">görevler</a></li>
+        <li><a href="study.html">çalışma takibi</a></li>
+        <li><a href="resources.html">kaynaklarım</a></li>
+        <li><a href="analysis.html">analiz</a></li>
+      </ul>
+    </div>
+
+    <div class="main">
+      <h1 id="welcomeText">hoş geldin</h1>
+
+      <div class="cards">
+        <div class="card">
+          <h3>toplam ders</h3>
+          <p id="courseCount">0</p>
+        </div>
+
+        <div class="card">
+          <h3>yaklaşan görev</h3>
+          <p id="taskCount">0</p>
+        </div>
+
+        <div class="card">
+          <h3>toplam çalışma</h3>
+          <p id="studyCount">0 dk</p>
+        </div>
+      </div>
+      <div class="list">
+  <h2>genel durum</h2>
+  <p id="generalStatusText">henüz yeterli veri yok</p>
+</div>
+
+      <div class="list">
+        <h2>dersler</h2>
+        <ul id="dashboardCourseList"></ul>
+      </div>
+
+      <div class="list">
+        <h2>yaklaşan görevler</h2>
+        <ul id="dashboardTaskList"></ul>
+      </div>
+
+      <div class="list">
+        <h2>son çalışma kayıtları</h2>
+        <ul id="dashboardStudyList"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="list">
+  <h2>son eklenen kaynaklar</h2>
+  <ul id="dashboardResourceList"></ul>
+</div>
+
+  <script src="../js/dashboard.js"></script>
+</body>
+</html>

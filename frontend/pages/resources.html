@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kaynaklarım</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <div class="page-container">
+    <div class="form-card">
+      <h1>ders kaynakları ve notlar</h1>
+
+      <div class="resource-sections">
+
+        <div class="resource-box">
+          <h2>manuel not ekle</h2>
+          <form id="manualNoteForm">
+            <label for="manualCourse">ders</label>
+            <input type="text" id="manualCourse" placeholder="örnek: veri yapıları">
+
+            <label for="manualTitle">not başlığı</label>
+            <input type="text" id="manualTitle" placeholder="örnek: bağlı listeler özeti">
+
+            <label for="manualContent">not içeriği</label>
+            <textarea id="manualContent" placeholder="notunu buraya yaz"></textarea>
+
+            <label for="manualDate">tarih</label>
+            <input type="date" id="manualDate">
+
+            <button type="submit">not ekle</button>
+          </form>
+        </div>
+
+        <div class="resource-box">
+          <h2>pdf döküman yükle</h2>
+          <form id="pdfForm">
+            <label for="pdfCourse">ders</label>
+            <input type="text" id="pdfCourse" placeholder="örnek: algoritmalar">
+
+            <label for="pdfTitle">döküman başlığı</label>
+            <input type="text" id="pdfTitle" placeholder="örnek: bfs dfs notları">
+
+            <label for="pdfFile">pdf dosyası</label>
+            <input type="file" id="pdfFile" accept="application/pdf">
+
+            <button type="submit">pdf yükle</button>
+          </form>
+        </div>
+
+        <div class="resource-box">
+          <h2>video veya oynatma listesi linki ekle</h2>
+          <form id="linkForm">
+            <label for="linkCourse">ders</label>
+            <input type="text" id="linkCourse" placeholder="örnek: ayrık matematik">
+
+            <label for="linkTitle">link başlığı</label>
+            <input type="text" id="linkTitle" placeholder="örnek: kümeler konu anlatımı">
+
+            <label for="linkUrl">youtube/video/playlist linki</label>
+            <input type="url" id="linkUrl" placeholder="https://...">
+
+            <label for="linkType">link türü</label>
+            <select id="linkType">
+              <option value="video">video</option>
+              <option value="playlist">oynatma listesi</option>
+              <option value="other">diğer</option>
+            </select>
+            <label for="linkNote">link notu</label>
+          <textarea id="linkNote" placeholder="örnek: 10:30 önemli kısım / playlistte 2. video sınavlık"></textarea>
+
+            <button type="submit">link ekle</button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="list-card">
+      <h2>manuel notlar</h2>
+      <ul id="manualNoteList"></ul>
+    </div>
+
+    <div class="list-card">
+      <h2>yüklenen pdf dökümanlar</h2>
+      <ul id="pdfList"></ul>
+    </div>
+
+    <div class="list-card">
+      <h2>eklenen linkler</h2>
+      <ul id="linkList"></ul>
+    </div>
+  </div>
+
+  <script src="../js/resources.js"></script>
+</body>
+</html>

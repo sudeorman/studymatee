@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>derslerim</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <div class="page-container">
+    <div class="form-card">
+      <h1>ders ekleme</h1>
+
+      <form id="courseForm">
+        <label for="courseName">ders adı</label>
+        <input type="text" id="courseName" placeholder="örnek: algoritmalar">
+
+        <label for="courseCredit">kredi</label>
+        <input type="number" id="courseCredit" placeholder="örnek: 4">
+
+        <label for="targetGrade">hedef not</label>
+        <input type="number" id="targetGrade" placeholder="örnek: 85">
+
+        <button type="submit">ders ekle</button>
+      </form>
+    </div>
+
+    <div class="list-card">
+      <h2>eklenen dersler</h2>
+      <ul id="courseList"></ul>
+    </div>
+  </div>
+
+  <script src="../js/courses.js"></script>
+</body>
+</html>

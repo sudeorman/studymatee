@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>çalışma takibi</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <div class="page-container">
+    <div class="form-card">
+      <h1>çalışma kaydı ekle</h1>
+
+      <form id="studyForm">
+        <label for="studyCourse">ders</label>
+        <input type="text" id="studyCourse" placeholder="örnek: algoritmalar">
+
+        <label for="studyTopic">çalışılan konu</label>
+        <input type="text" id="studyTopic" placeholder="örnek: sıralama algoritmaları">
+
+        <label for="studyDuration">çalışma süresi (dakika)</label>
+        <input type="number" id="studyDuration" placeholder="örnek: 90">
+
+        <label for="studyDate">tarih</label>
+        <input type="date" id="studyDate">
+
+        <button type="submit">çalışma kaydı ekle</button>
+      </form>
+    </div>
+
+    <div class="list-card">
+      <h2>eklenen çalışma kayıtları</h2>
+      <ul id="studyList"></ul>
+    </div>
+  </div>
+
+  <script src="../js/study.js"></script>
+</body>
+</html>

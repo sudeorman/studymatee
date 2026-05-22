@@ -1,0 +1,480 @@
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body{
+  background-color: #eef2f7;
+  color: #1f2937;
+}
+
+a{
+  text-decoration: none;
+}
+
+/* login ve register */
+
+.login-container{
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.login-card{
+  width: 100%;
+  max-width: 420px;
+  background-color: #ffffff;
+  padding: 35px;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+}
+
+.login-card h1{
+  text-align: center;
+  color: #1d4ed8;
+  margin-bottom: 8px;
+  font-size: 30px;
+}
+
+.login-text{
+  text-align: center;
+  color: #6b7280;
+  margin-bottom: 25px;
+  font-size: 14px;
+}
+
+.login-form{
+  display: flex;
+  flex-direction: column;
+}
+
+.login-form label{
+  margin-bottom: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.login-form input{
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  outline: none;
+  font-size: 14px;
+  background-color: #f8fafc;
+}
+
+.login-form input:focus{
+  border-color: #2563eb;
+  background-color: #ffffff;
+}
+
+.login-form button{
+  margin-top: 20px;
+  padding: 12px;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.login-form button:hover{
+  background-color: #1d4ed8;
+}
+
+.register-link{
+  margin-top: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.register-link a{
+  color: #2563eb;
+  font-weight: bold;
+}
+
+/* ortak sayfalar */
+
+.page-container{
+  max-width: 950px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.form-card,
+.list-card{
+  background-color: white;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+}
+
+.form-card h1,
+.list-card h1,
+.list-card h2{
+  margin-bottom: 18px;
+  color: #1e3a8a;
+  font-size: 24px;
+}
+
+#courseForm,
+#taskForm,
+#studyForm{
+  display: flex;
+  flex-direction: column;
+}
+
+#courseForm label,
+#taskForm label,
+#studyForm label{
+  margin-top: 10px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+#courseForm input,
+#taskForm input,
+#studyForm input{
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  font-size: 14px;
+}
+
+#courseForm button,
+#taskForm button,
+#studyForm button{
+  margin-top: 18px;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: #2563eb;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+#courseForm button:hover,
+#taskForm button:hover,
+#studyForm button:hover{
+  background-color: #1d4ed8;
+}
+
+#courseList,
+#taskList,
+#studyList,
+#courseAnalysisList,
+#feedbackList{
+  list-style: none;
+}
+
+#courseList li,
+#taskList li,
+#studyList li,
+#courseAnalysisList li,
+#feedbackList li{
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+#courseList button,
+#taskList button,
+#studyList button{
+  padding: 7px 12px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ef4444;
+  color: white;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* dashboard */
+
+.dashboard{
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar{
+  width: 240px;
+  background-color: #223a5e;
+  color: white;
+  padding: 25px 18px;
+}
+
+.sidebar h2{
+  margin-bottom: 30px;
+  font-size: 28px;
+}
+
+.sidebar ul{
+  list-style: none;
+}
+
+.sidebar li{
+  margin-bottom: 12px;
+}
+
+.sidebar a{
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: white;
+  transition: 0.2s;
+}
+
+.sidebar a:hover,
+.sidebar a.active{
+  background-color: #33598a;
+}
+
+.main{
+  flex: 1;
+  padding: 30px;
+}
+
+.main h1{
+  margin-bottom: 24px;
+  color: #1e3a8a;
+}
+
+.cards{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.card{
+  background-color: white;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+}
+
+.card h3{
+  font-size: 16px;
+  color: #6b7280;
+  margin-bottom: 10px;
+}
+
+.card p{
+  font-size: 28px;
+  font-weight: bold;
+  color: #1d4ed8;
+}
+
+.list{
+  background-color: white;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+}
+
+.list h2{
+  margin-bottom: 14px;
+  color: #1e3a8a;
+}
+
+.list ul{
+  list-style: none;
+}
+
+.list li{
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+/* analysis */
+
+.analysis-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.analysis-box{
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.analysis-box h3{
+  margin-bottom: 10px;
+  color: #374151;
+  font-size: 16px;
+}
+
+.analysis-box p{
+  font-size: 24px;
+  font-weight: bold;
+  color: #2563eb;
+}
+
+/* responsive */
+
+@media (max-width: 900px){
+  .dashboard{
+    flex-direction: column;
+  }
+
+  .sidebar{
+    width: 100%;
+  }
+
+  .cards,
+  .analysis-grid{
+    grid-template-columns: 1fr;
+  }
+
+  .main{
+    padding: 20px;
+  }
+}
+.resource-sections{
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.resource-box{
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.resource-box h2{
+  margin-bottom: 14px;
+  color: #374151;
+  font-size: 18px;
+}
+
+
+#manualNoteForm,
+#pdfForm,
+#linkForm{
+  display: flex;
+  flex-direction: column;
+}
+
+#manualNoteForm label,
+#pdfForm label,
+#linkForm label{
+  margin-top: 10px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+#manualNoteForm input,
+#manualNoteForm textarea,
+#pdfForm input,
+#linkForm input,
+#linkForm select{
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  font-size: 14px;
+}
+
+#manualNoteForm textarea{
+  min-height: 200px;
+  resize: vertical;
+  outline: none;
+}
+
+#manualNoteForm button,
+#pdfForm button,
+#linkForm button{
+  margin-top: 18px;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: #2563eb;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+#manualNoteList,
+#pdfList,
+#linkList{
+  list-style: none;
+}
+
+#manualNoteList li,
+#pdfList li,
+#linkList li{
+  background-color: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+#manualNoteList button,
+#pdfList button,
+#linkList button{
+  padding: 7px 12px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ef4444;
+  color: white;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px){
+  .resource-sections{
+    grid-template-columns: 1fr;
+  }
+}
+#linkForm textarea{
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+
+#linkForm textarea:focus{
+  border-color: #2563eb;
+  background-color: #ffffff;
+}
+
+#generalStatusText{
+  font-size: 16px;
+  color: #374151;
+  line-height: 1.6;
+}
