@@ -17,7 +17,7 @@ const app = express();
 app.use(cors({
   origin: [
     'http://localhost:5173',
-    'https://studymatee-1.onrender.com'
+    'https://studymatee-1-0i7g.onrender.com'
   ],
   credentials: true
 }))
