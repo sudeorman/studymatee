@@ -1,5 +1,6 @@
-const BASE = `http://${window.location.hostname}:5005/api`
-
+const BASE = window.location.hostname === 'localhost'
+  ? `http://localhost:5005/api`
+  : `https://studymatee-2ae3.onrender.com/api`
 export const Auth = {
   token: () => localStorage.getItem('sm_token'),
   user: () => JSON.parse(localStorage.getItem('sm_user') || 'null'),
