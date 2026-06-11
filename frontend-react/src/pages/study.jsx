@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import Sidebar from '../components/Sidebar'
+import Topbar from '../components/Topbar'
 
 const MODES = [
   { key:'work',  label:'Çalışma', mins:25 },
@@ -158,51 +160,11 @@ export default function Study() {
     <div style={s.root}>
 
       {/* SIDEBAR */}
-      <div style={s.sidebar}>
-        <div style={s.logoRow}>
-          <div style={s.logoBox}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
-              <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
-            </svg>
-          </div>
-          <span style={s.logoText}>StudyMate</span>
-        </div>
-        <div style={s.navLabel}>Ana Menü</div>
-        {[
-          { label:'Ana Panel', path:'/dashboard' },
-          { label:'Derslerim', path:'/courses' },
-          { label:'Notlarım', path:'/notes' },
-          { label:'Görevler', path:'/tasks' },
-          { label:'Yapılacaklar', path:'/todos' },
-          { label:'Çalışma Takibi', path:'/study' },
-          { label:'Analizler', path:'/analytics' },
-        ].map(item => (
-          <div key={item.path} style={{...s.navItem,...(item.path==='/study'?s.navActive:{})}} onClick={() => navigate(item.path)}>
-            {item.label}
-          </div>
-        ))}
-        <div style={s.userChip}>
-          <div style={s.avatar}>{user?.name?.[0]?.toUpperCase()}</div>
-          <div>
-            <div style={s.userName}>{user?.name}</div>
-            <div style={s.userRole}>Öğrenci</div>
-          </div>
-        </div>
-      </div>
+      <Sidebar />
 
       {/* MAIN */}
       <div style={s.main}>
-        <div style={s.topbar}>
-          <div>
-            <div style={s.pageTitle}>Çalışma Takibi</div>
-            <div style={s.pageSub}>Odaklan, çalış, ilerle</div>
-          </div>
-          <div style={s.iconBtn} onClick={() => { logout(); navigate('/login') }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="#9ca3af">
-              <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
-            </svg>
-          </div>
-        </div>
+        <Topbar title="Çalışma Takibi" sub="Odaklan, çalış, ilerle" />
 
         <div style={s.content}>
           <div style={s.grid}>

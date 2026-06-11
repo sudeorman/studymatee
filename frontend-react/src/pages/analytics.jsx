@@ -2,31 +2,56 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import Topbar from '../components/Topbar'
+import Sidebar from '../components/Sidebar'
+
+// Not sistemi
+const GRADE_MAP = {
+  AA: 4.00, BA: 3.50, BB: 3.00, CB: 2.50,
+  CC: 2.00, DC: 1.50, DD: 1.00, FD: 0.50,
+  FF: 0.00, F: 0.00
+}
+
+// 100'lük puandan harf notu
+function scoreToGrade(score) {
+  if (score >= 82) return 'AA'
+  if (score >= 74) return 'BA'
+  if (score >= 65) return 'BB'
+  if (score >= 58) return 'CB'
+  if (score >= 50) return 'CC'
+  if (score >= 40) return 'DC'
+  if (score >= 35) return 'DD'
+  if (score >= 25) return 'FD'
+  return 'FF'
+}
 
 export default function Analytics() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [sessions, setSessions]   = useState([])
-  const [todos, setTodos]         = useState([])
-  const [courses, setCourses]     = useState([])
+  const [sessions, setSessions]     = useState([])
+  const [todos, setTodos]           = useState([])
+  const [courses, setCourses]       = useState([])
+  const [exams, setExams]           = useState([])
   const [weeklyData, setWeeklyData] = useState([])
-  const [period, setPeriod]       = useState('week')
+  const [period, setPeriod]         = useState('week')
 
   useEffect(() => { loadAll() }, [])
 
   async function loadAll() {
     try {
-      const [s, c, w, t] = await Promise.all([
+      const [s, c, w, t, e] = await Promise.all([
         api.get('/study-sessions'),
         api.get('/courses'),
         api.get('/study-sessions/weekly'),
         api.get('/todos'),
+        api.get('/exams'),
       ])
       setSessions(s)
       setCourses(c)
       setWeeklyData(w)
       setTodos(t)
+      setExams(e)
     } catch(e) { console.error(e) }
   }
 
@@ -41,7 +66,7 @@ export default function Analytics() {
       return d >= monday
     }
     if (period === 'month') {
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+      return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear()
     }
     return true
   })
@@ -50,54 +75,48 @@ export default function Analytics() {
   const totalHours = (totalMins/60).toFixed(1)
   const pomCount   = filtered.filter(s => s.mode==='pomodoro').length
 
-  // Önceki hafta karşılaştırma
+  // Önceki hafta
   const prevMonday = new Date(now)
   prevMonday.setDate(now.getDate() - ((now.getDay()+6)%7) - 7)
   prevMonday.setHours(0,0,0,0)
   const prevSunday = new Date(prevMonday)
-  prevSunday.setDate(prevMonday.getDate() + 6)
+  prevSunday.setDate(prevMonday.getDate()+6)
   prevSunday.setHours(23,59,59,999)
-
   const prev2Monday = new Date(prevMonday)
-  prev2Monday.setDate(prevMonday.getDate() - 7)
+  prev2Monday.setDate(prevMonday.getDate()-7)
 
   const thisWeekMins = weeklyData.reduce((a,d) => a+d.mins, 0)
   const prevWeekMins = sessions.filter(s => {
     const d = new Date(s.studyDate)
-    return d >= prevMonday && d <= prevSunday
+    return d>=prevMonday && d<=prevSunday
   }).reduce((a,s) => a+s.duration, 0)
   const prev2WeekMins = sessions.filter(s => {
     const d = new Date(s.studyDate)
-    return d >= prev2Monday && d < prevMonday
+    return d>=prev2Monday && d<prevMonday
   }).reduce((a,s) => a+s.duration, 0)
 
   const diff = thisWeekMins - prevWeekMins
   const maxWeekMins = Math.max(thisWeekMins, prevWeekMins, prev2WeekMins, 60)
 
-  // Streak hesapla
+  // Streak
   const streak = (() => {
     let count = 0
     const today = new Date(); today.setHours(0,0,0,0)
-    for (let i = 0; i < 30; i++) {
-      const d = new Date(today)
-      d.setDate(today.getDate() - i)
-      const nextD = new Date(d); nextD.setHours(23,59,59,999)
-      const hasSession = sessions.some(s => {
-        const sd = new Date(s.studyDate)
-        return sd >= d && sd <= nextD
-      })
-      if (hasSession) count++
-      else if (i > 0) break
+    for (let i=0; i<30; i++) {
+      const d = new Date(today); d.setDate(today.getDate()-i); d.setHours(0,0,0,0)
+      const end = new Date(d); end.setHours(23,59,59,999)
+      const has = sessions.some(s => { const sd=new Date(s.studyDate); return sd>=d&&sd<=end })
+      if (has) count++; else if (i>0) break
     }
     return count
   })()
 
   // Ders dağılımı
   const courseStats = courses.map(c => {
-    const mins = filtered.filter(s => s.course?._id===c._id || s.course===c._id).reduce((a,s)=>a+s.duration,0)
+    const mins = filtered.filter(s => s.course?._id===c._id||s.course===c._id).reduce((a,s)=>a+s.duration,0)
     return { ...c, mins }
-  }).filter(c => c.mins > 0).sort((a,b) => b.mins-a.mins)
-  const totalCourseMins = courseStats.reduce((a,c)=>a+c.mins,0) || 1
+  }).filter(c=>c.mins>0).sort((a,b)=>b.mins-a.mins)
+  const totalCourseMins = courseStats.reduce((a,c)=>a+c.mins,0)||1
 
   // Pasta grafik
   const CIRC = 2*Math.PI*40
@@ -105,131 +124,112 @@ export default function Analytics() {
   const slices = courseStats.map((c,i) => {
     const pct = c.mins/totalCourseMins
     const dash = pct*CIRC
-    const gap  = CIRC - dash
+    const gap  = CIRC-dash
     const slice = { ...c, dash, gap, offset, pct }
     offset += dash
     return slice
   })
 
-  // Todo istatistikleri
-  const doneTodos    = todos.filter(t => t.done).length
-  const pendingTodos = todos.filter(t => !t.done).length
-  const todoPct      = todos.length > 0 ? Math.round((doneTodos/todos.length)*100) : 0
-
-  // Önceliğe göre tamamlama
+  // Todo
+  const doneTodos    = todos.filter(t=>t.done).length
+  const pendingTodos = todos.filter(t=>!t.done).length
+  const todoPct      = todos.length>0 ? Math.round((doneTodos/todos.length)*100) : 0
   const prioStats = ['high','mid','low'].map(p => {
-    const total = todos.filter(t => t.priority===p).length
-    const done  = todos.filter(t => t.priority===p && t.done).length
+    const total = todos.filter(t=>t.priority===p).length
+    const done  = todos.filter(t=>t.priority===p&&t.done).length
     return { p, total, done, pct: total>0?Math.round((done/total)*100):0 }
   })
   const prioLabel = { high:'Yüksek', mid:'Orta', low:'Düşük' }
   const prioColor = { high:'#ee5d50', mid:'#ffb547', low:'#9ca3af' }
 
-  // Isı haritası (son 30 gün)
+  // Isı haritası
   const heatMap = Array(30).fill(null).map((_,i) => {
-    const d = new Date(now)
-    d.setDate(now.getDate() - (29-i))
-    d.setHours(0,0,0,0)
+    const d = new Date(now); d.setDate(now.getDate()-(29-i)); d.setHours(0,0,0,0)
     const end = new Date(d); end.setHours(23,59,59,999)
-    const mins = sessions.filter(s => {
-      const sd = new Date(s.studyDate)
-      return sd>=d && sd<=end
-    }).reduce((a,s)=>a+s.duration,0)
+    const mins = sessions.filter(s => { const sd=new Date(s.studyDate); return sd>=d&&sd<=end }).reduce((a,s)=>a+s.duration,0)
     return { mins, date: new Date(d) }
   })
-  const maxHeat = Math.max(...heatMap.map(h=>h.mins), 1)
-
+  const maxHeat = Math.max(...heatMap.map(h=>h.mins),1)
   const heatColor = mins => {
-    if (mins === 0) return '#ede9fe'
+    if (mins===0) return '#ede9fe'
     const pct = mins/maxHeat
-    if (pct < 0.25) return '#c4b5fd'
-    if (pct < 0.5)  return '#a78bfa'
-    if (pct < 0.75) return '#7c67f5'
+    if (pct<0.25) return '#c4b5fd'
+    if (pct<0.5)  return '#a78bfa'
+    if (pct<0.75) return '#7c67f5'
     return '#6c63ff'
   }
 
-  // Haftalık bar max
-  const maxBar = Math.max(...weeklyData.map(d=>d.mins), 60)
-
+  const maxBar = Math.max(...weeklyData.map(d=>d.mins),60)
   const fmtH = m => m>=60 ? `${Math.floor(m/60)}s ${m%60>0?m%60+'dk':''}`.trim() : `${m}dk`
+
+  // ── GANO HESAPLAMA ──────────────────────────────────────
+  const ganoData = courses.map(course => {
+    const courseExams = exams.filter(e =>
+      e.course?._id === course._id || e.course === course._id
+    ).filter(e => e.score !== null && e.score !== undefined)
+
+    if (courseExams.length === 0) return { ...course, grade: null, gpa: null, avg: null }
+
+    // Ağırlıklı ortalama hesapla
+    const totalWeight = courseExams.reduce((a,e) => a+(e.weight||0), 0)
+    let avg
+    if (totalWeight > 0) {
+      avg = courseExams.reduce((a,e) => a+(e.score*(e.weight||0)), 0) / totalWeight
+    } else {
+      avg = courseExams.reduce((a,e) => a+e.score, 0) / courseExams.length
+    }
+
+    const grade = scoreToGrade(Math.round(avg))
+    const gpa   = GRADE_MAP[grade] ?? 0
+
+    return { ...course, grade, gpa, avg: Math.round(avg) }
+  }).filter(c => c.grade !== null)
+
+  // GANO = Σ(kredi × katsayı) / Σ(kredi)
+  const totalCredits = ganoData.reduce((a,c) => a+c.credit, 0)
+  const gano = totalCredits > 0
+    ? (ganoData.reduce((a,c) => a+(c.credit*c.gpa), 0) / totalCredits).toFixed(2)
+    : null
+
+  const gradeColor = g => {
+    if (!g) return '#9ca3af'
+    const gpa = GRADE_MAP[g] ?? 0
+    if (gpa >= 3.5) return '#01b574'
+    if (gpa >= 2.5) return '#6c63ff'
+    if (gpa >= 1.5) return '#ffb547'
+    return '#ee5d50'
+  }
 
   return (
     <div style={s.root}>
-
-      {/* SIDEBAR */}
-      <div style={s.sidebar}>
-        <div style={s.logoRow}>
-          <div style={s.logoBox}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
-              <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
-            </svg>
-          </div>
-          <span style={s.logoText}>StudyMate</span>
-        </div>
-        <div style={s.navLabel}>Ana Menü</div>
-        {[
-          { label:'Ana Panel', path:'/dashboard' },
-          { label:'Derslerim', path:'/courses' },
-          { label:'Notlarım', path:'/notes' },
-          { label:'Görevler', path:'/tasks' },
-          { label:'Yapılacaklar', path:'/todos' },
-          { label:'Çalışma Takibi', path:'/study' },
-          { label:'Analizler', path:'/analytics' },
-        ].map(item => (
-          <div key={item.path} style={{...s.navItem,...(item.path==='/analytics'?s.navActive:{})}} onClick={() => navigate(item.path)}>
-            {item.label}
-          </div>
-        ))}
-        <div style={s.userChip}>
-          <div style={s.avatar}>{user?.name?.[0]?.toUpperCase()}</div>
-          <div>
-            <div style={s.userName}>{user?.name}</div>
-            <div style={s.userRole}>Öğrenci</div>
-          </div>
-        </div>
-      </div>
-
-      {/* MAIN */}
+      <Sidebar />
       <div style={s.main}>
-        <div style={s.topbar}>
-          <div>
-            <div style={s.pageTitle}>Analizler</div>
-            <div style={s.pageSub}>Çalışma alışkanlıklarını ve performansını takip et</div>
-          </div>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+        <Topbar title="Analizler" sub="Çalışma alışkanlıklarını ve performansını takip et" />
+
+        <div style={s.content}>
+
+          {/* Dönem filtresi */}
+          <div style={{ display:'flex', justifyContent:'flex-end', marginBottom:16 }}>
             <div style={{ display:'flex', gap:0, background:'#fff', borderRadius:9, padding:3, border:'0.5px solid #ede9fe' }}>
               {[
                 { key:'week',  label:'Bu Hafta' },
                 { key:'month', label:'Bu Ay' },
                 { key:'all',   label:'Tümü' },
               ].map(p => (
-                <div
-                  key={p.key}
-                  onClick={() => setPeriod(p.key)}
-                  style={{ padding:'5px 14px', borderRadius:7, fontSize:12, fontWeight:600, cursor:'pointer', background: period===p.key?'#6c63ff':'transparent', color: period===p.key?'#fff':'#9ca3af', transition:'all .2s' }}
-                >
+                <div key={p.key} onClick={() => setPeriod(p.key)}
+                  style={{ padding:'5px 14px', borderRadius:7, fontSize:12, fontWeight:600, cursor:'pointer', background:period===p.key?'#6c63ff':'transparent', color:period===p.key?'#fff':'#9ca3af', transition:'all .2s' }}>
                   {p.label}
                 </div>
               ))}
             </div>
-            <div style={s.iconBtn} onClick={() => { logout(); navigate('/login') }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#9ca3af">
-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
-              </svg>
-            </div>
           </div>
-        </div>
-
-        <div style={s.content}>
 
           {/* STAT KARTLAR */}
           <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:16 }}>
             <div style={{ background:'linear-gradient(135deg,#6c63ff,#a78bfa)', borderRadius:14, padding:16 }}>
               <div style={{ fontSize:10, color:'rgba(255,255,255,.7)', textTransform:'uppercase', fontWeight:600, marginBottom:4 }}>Toplam Çalışma</div>
               <div style={{ fontSize:26, fontWeight:800, color:'#fff' }}>{totalHours}s</div>
-              <div style={{ fontSize:10, color:'rgba(255,255,255,.6)', marginTop:2 }}>
-                {diff >= 0 ? `+${fmtH(diff)}` : `-${fmtH(Math.abs(diff))}`} geçen haftadan
-              </div>
+              <div style={{ fontSize:10, color:'rgba(255,255,255,.6)', marginTop:2 }}>{diff>=0?'+':''}{fmtH(Math.abs(diff))} geçen haftadan</div>
             </div>
             <div style={s.statCard}>
               <div style={s.statLabel}>Pomodoro</div>
@@ -248,44 +248,102 @@ export default function Analytics() {
             </div>
           </div>
 
+          {/* GANO KARTI */}
+          <div style={{ background:'#fff', borderRadius:14, padding:20, border:'0.5px solid #ede9fe', marginBottom:16 }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
+              <div>
+                <div style={{ fontSize:15, fontWeight:800, color:'#1e1b4b' }}>GANO Hesaplama</div>
+                <div style={{ fontSize:12, color:'#9ca3af', marginTop:2 }}>Sınav sonuçlarına göre otomatik hesaplanır</div>
+              </div>
+              {gano && (
+                <div style={{ textAlign:'center', background: parseFloat(gano)>=2.0?'#e6faf3':'#fef2f2', borderRadius:14, padding:'12px 24px' }}>
+                  <div style={{ fontSize:11, color:'#9ca3af', marginBottom:4 }}>GANO</div>
+                  <div style={{ fontSize:36, fontWeight:800, color: parseFloat(gano)>=3.5?'#01b574':parseFloat(gano)>=2.5?'#6c63ff':parseFloat(gano)>=2.0?'#ffb547':'#ee5d50' }}>
+                    {gano}
+                  </div>
+                  <div style={{ fontSize:11, color:'#9ca3af', marginTop:2 }}>/ 4.00</div>
+                </div>
+              )}
+            </div>
+
+            {ganoData.length === 0 ? (
+              <div style={{ textAlign:'center', padding:'24px', color:'#9ca3af', fontSize:13 }}>
+                Sınav sonuçları girildiğinde GANO otomatik hesaplanacak
+              </div>
+            ) : (
+              <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                {/* Tablo başlık */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 60px 80px 80px 80px', gap:8, padding:'6px 12px', background:'#f5f3ff', borderRadius:8 }}>
+                  <div style={{ fontSize:11, fontWeight:700, color:'#9ca3af' }}>Ders</div>
+                  <div style={{ fontSize:11, fontWeight:700, color:'#9ca3af', textAlign:'center' }}>Kredi</div>
+                  <div style={{ fontSize:11, fontWeight:700, color:'#9ca3af', textAlign:'center' }}>Ort. Puan</div>
+                  <div style={{ fontSize:11, fontWeight:700, color:'#9ca3af', textAlign:'center' }}>Harf</div>
+                  <div style={{ fontSize:11, fontWeight:700, color:'#9ca3af', textAlign:'center' }}>Katsayı</div>
+                </div>
+                {ganoData.map(c => (
+                  <div key={c._id} style={{ display:'grid', gridTemplateColumns:'1fr 60px 80px 80px 80px', gap:8, padding:'10px 12px', background:'#fafafa', borderRadius:8, border:'0.5px solid #ede9fe', alignItems:'center' }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                      <div style={{ width:8, height:8, borderRadius:'50%', background:c.color||'#6c63ff', flexShrink:0 }} />
+                      <span style={{ fontSize:13, fontWeight:600, color:'#1e1b4b' }}>{c.name}</span>
+                    </div>
+                    <div style={{ fontSize:13, color:'#374151', textAlign:'center' }}>{c.credit}</div>
+                    <div style={{ fontSize:13, fontWeight:600, color:'#374151', textAlign:'center' }}>{c.avg}</div>
+                    <div style={{ textAlign:'center' }}>
+                      <span style={{ background: gradeColor(c.grade)+'20', color:gradeColor(c.grade), fontSize:12, fontWeight:700, padding:'3px 10px', borderRadius:6 }}>
+                        {c.grade}
+                      </span>
+                    </div>
+                    <div style={{ fontSize:13, fontWeight:700, color:gradeColor(c.grade), textAlign:'center' }}>{GRADE_MAP[c.grade]?.toFixed(2)}</div>
+                  </div>
+                ))}
+
+                {/* GANO özet */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 60px 80px 80px 80px', gap:8, padding:'10px 12px', background:'#f0eeff', borderRadius:8, alignItems:'center', marginTop:4 }}>
+                  <div style={{ fontSize:13, fontWeight:800, color:'#1e1b4b' }}>TOPLAM / ORTALAMA</div>
+                  <div style={{ fontSize:13, fontWeight:700, color:'#6c63ff', textAlign:'center' }}>{totalCredits}</div>
+                  <div></div>
+                  <div></div>
+                  <div style={{ fontSize:15, fontWeight:800, color:'#6c63ff', textAlign:'center' }}>{gano}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* ORTA GRID */}
           <div style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:12, marginBottom:12 }}>
-
             {/* Haftalık trend */}
             <div style={s.card}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                 <div style={s.cardTitle}>Haftalık Çalışma Trendi</div>
                 <div style={{ fontSize:11, color:'#6c63ff', fontWeight:600 }}>
-                  Ort: {weeklyData.length>0 ? fmtH(Math.round(thisWeekMins/7)) : '0dk'}/gün
+                  Ort: {weeklyData.length>0?fmtH(Math.round(thisWeekMins/7)):'0dk'}/gün
                 </div>
               </div>
               <div style={{ display:'flex', alignItems:'flex-end', gap:8, height:90 }}>
                 {weeklyData.map((d,i) => {
-                  const h = maxBar>0 ? Math.max((d.mins/maxBar)*82, d.mins>0?4:0) : 0
+                  const h = maxBar>0?Math.max((d.mins/maxBar)*82,d.mins>0?4:0):0
                   const isToday = i===(new Date().getDay()===0?6:new Date().getDay()-1)
                   return (
                     <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
-                      {d.mins > 0 && <div style={{ fontSize:8, color: isToday?'#6c63ff':'#9ca3af', fontWeight: isToday?700:400 }}>{fmtH(d.mins)}</div>}
-                      {d.mins === 0 && <div style={{ fontSize:8, color:'#e5e7eb' }}>—</div>}
-                      <div style={{ width:'100%', height:h||2, background: isToday?'#6c63ff':'#a78bfa', borderRadius:'4px 4px 0 0', opacity: isToday?1:.5 }} />
-                      <span style={{ fontSize:9, color: isToday?'#6c63ff':'#9ca3af', fontWeight: isToday?700:400 }}>{d.label}</span>
+                      <div style={{ fontSize:8, color:isToday?'#6c63ff':'#9ca3af', fontWeight:isToday?700:400 }}>{d.mins>0?fmtH(d.mins):'—'}</div>
+                      <div style={{ width:'100%', height:h||2, background:isToday?'#6c63ff':'#a78bfa', borderRadius:'4px 4px 0 0', opacity:isToday?1:.5 }} />
+                      <span style={{ fontSize:9, color:isToday?'#6c63ff':'#9ca3af', fontWeight:isToday?700:400 }}>{d.label}</span>
                     </div>
                   )
                 })}
               </div>
             </div>
 
-            {/* Ders dağılımı pasta */}
+            {/* Ders dağılımı */}
             <div style={s.card}>
               <div style={{ ...s.cardTitle, marginBottom:14 }}>Ders Dağılımı</div>
-              {courseStats.length === 0
+              {courseStats.length===0
                 ? <div style={{ fontSize:12, color:'#9ca3af', textAlign:'center', padding:'20px 0' }}>Henüz veri yok</div>
                 : <>
                   <div style={{ display:'flex', justifyContent:'center', marginBottom:14 }}>
                     <svg width="110" height="110" viewBox="0 0 110 110">
                       {slices.map((sl,i) => (
-                        <circle key={i} cx="55" cy="55" r="40"
-                          fill="none"
+                        <circle key={i} cx="55" cy="55" r="40" fill="none"
                           stroke={sl.color||`hsl(${i*60+240},70%,60%)`}
                           strokeWidth="20"
                           strokeDasharray={`${sl.dash} ${sl.gap}`}
@@ -323,16 +381,16 @@ export default function Analytics() {
                   <div key={p.p}>
                     <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
                       <span style={{ fontSize:11, color:'#374151' }}>{prioLabel[p.p]} öncelik</span>
-                      <span style={{ fontSize:11, fontWeight:700, color: prioColor[p.p] }}>{p.done}/{p.total}</span>
+                      <span style={{ fontSize:11, fontWeight:700, color:prioColor[p.p] }}>{p.done}/{p.total}</span>
                     </div>
                     <div style={{ height:6, background:'#ede9fe', borderRadius:3, overflow:'hidden' }}>
-                      <div style={{ height:'100%', width:`${p.pct}%`, background: prioColor[p.p], borderRadius:3, transition:'width .4s' }} />
+                      <div style={{ height:'100%', width:`${p.pct}%`, background:prioColor[p.p], borderRadius:3 }} />
                     </div>
                   </div>
                 ))}
               </div>
               <div style={{ marginTop:14, padding:'9px 12px', background:'#f5f3ff', borderRadius:9, textAlign:'center' }}>
-                <span style={{ fontSize:12, fontWeight:700, color:'#6c63ff' }}>{doneTodos}/{todos.length} görev tamamlandı · %{todoPct}</span>
+                <span style={{ fontSize:12, fontWeight:700, color:'#6c63ff' }}>{doneTodos}/{todos.length} görev · %{todoPct}</span>
               </div>
             </div>
 
@@ -341,11 +399,8 @@ export default function Analytics() {
               <div style={{ ...s.cardTitle, marginBottom:12 }}>Çalışma Haritası</div>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(10,1fr)', gap:3, marginBottom:8 }}>
                 {heatMap.map((h,i) => (
-                  <div
-                    key={i}
-                    title={`${h.date.toLocaleDateString('tr-TR')}: ${fmtH(h.mins)}`}
-                    style={{ width:14, height:14, borderRadius:3, background: heatColor(h.mins), cursor:'default' }}
-                  />
+                  <div key={i} title={`${h.date.toLocaleDateString('tr-TR')}: ${fmtH(h.mins)}`}
+                    style={{ width:14, height:14, borderRadius:3, background:heatColor(h.mins), cursor:'default' }} />
                 ))}
               </div>
               <div style={{ display:'flex', alignItems:'center', gap:4, marginBottom:12 }}>
@@ -356,11 +411,9 @@ export default function Analytics() {
                 <div style={{ width:10, height:10, borderRadius:2, background:'#6c63ff' }} />
                 <span style={{ fontSize:9, color:'#9ca3af' }}>Çok</span>
               </div>
-              <div style={{ padding:'9px 12px', background:'#f5f3ff', borderRadius:9, display:'flex', alignItems:'center', gap:10 }}>
-                <div>
-                  <div style={{ fontSize:15, fontWeight:800, color:'#1e1b4b' }}>{streak} gün</div>
-                  <div style={{ fontSize:10, color:'#9ca3af' }}>kesintisiz çalışma</div>
-                </div>
+              <div style={{ padding:'9px 12px', background:'#f5f3ff', borderRadius:9 }}>
+                <div style={{ fontSize:15, fontWeight:800, color:'#1e1b4b' }}>{streak} gün</div>
+                <div style={{ fontSize:10, color:'#9ca3af' }}>kesintisiz çalışma</div>
               </div>
             </div>
 
@@ -369,9 +422,9 @@ export default function Analytics() {
               <div style={{ ...s.cardTitle, marginBottom:14 }}>Haftalık Karşılaştırma</div>
               <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
                 {[
-                  { label:'Bu hafta', mins: thisWeekMins },
-                  { label:'Geçen hafta', mins: prevWeekMins },
-                  { label:'2 hafta önce', mins: prev2WeekMins },
+                  { label:'Bu hafta',    mins:thisWeekMins },
+                  { label:'Geçen hafta', mins:prevWeekMins },
+                  { label:'2 hafta önce', mins:prev2WeekMins },
                 ].map((w,i) => (
                   <div key={i}>
                     <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
@@ -379,18 +432,16 @@ export default function Analytics() {
                       <span style={{ fontSize:11, fontWeight:700, color:'#1e1b4b' }}>{fmtH(w.mins)}</span>
                     </div>
                     <div style={{ height:7, background:'#ede9fe', borderRadius:4, overflow:'hidden' }}>
-                      <div style={{ height:'100%', width:`${(w.mins/maxWeekMins)*100}%`, background: i===0?'linear-gradient(90deg,#6c63ff,#a78bfa)':i===1?'#c4b5fd':'#ede9fe', borderRadius:4, border: i===2?'1px solid #c4b5fd':'none', transition:'width .4s' }} />
+                      <div style={{ height:'100%', width:`${(w.mins/maxWeekMins)*100}%`, background:i===0?'linear-gradient(90deg,#6c63ff,#a78bfa)':i===1?'#c4b5fd':'#ede9fe', borderRadius:4, border:i===2?'1px solid #c4b5fd':'none' }} />
                     </div>
                   </div>
                 ))}
               </div>
-              <div style={{ marginTop:14, padding:'10px 12px', background: diff>=0?'#e6faf3':'#fef2f2', borderRadius:9, display:'flex', alignItems:'center', gap:8 }}>
-                <div>
-                  <div style={{ fontSize:12, fontWeight:700, color: diff>=0?'#01b574':'#ee5d50' }}>
-                    {diff>=0?'+':''}{fmtH(Math.abs(diff))} {diff>=0?'artış':'azalış'}
-                  </div>
-                  <div style={{ fontSize:10, color:'#9ca3af' }}>geçen haftaya göre</div>
+              <div style={{ marginTop:14, padding:'10px 12px', background:diff>=0?'#e6faf3':'#fef2f2', borderRadius:9 }}>
+                <div style={{ fontSize:12, fontWeight:700, color:diff>=0?'#01b574':'#ee5d50' }}>
+                  {diff>=0?'+':''}{fmtH(Math.abs(diff))} {diff>=0?'artış':'azalış'}
                 </div>
+                <div style={{ fontSize:10, color:'#9ca3af' }}>geçen haftaya göre</div>
               </div>
             </div>
 
@@ -403,22 +454,7 @@ export default function Analytics() {
 
 const s = {
   root: { display:'flex', minHeight:'100vh', fontFamily:"'Segoe UI', system-ui, sans-serif", background:'#f5f3ff' },
-  sidebar: { width:200, background:'#fff', borderRight:'0.5px solid #ede9fe', padding:'20px 12px', display:'flex', flexDirection:'column', gap:2, flexShrink:0 },
-  logoRow: { display:'flex', alignItems:'center', gap:8, marginBottom:20, padding:'0 4px' },
-  logoBox: { width:32, height:32, borderRadius:10, background:'#6c63ff', display:'flex', alignItems:'center', justifyContent:'center' },
-  logoText: { fontSize:15, fontWeight:800, color:'#1e1b4b' },
-  navLabel: { fontSize:9, fontWeight:700, color:'#c4b5fd', letterSpacing:'.08em', textTransform:'uppercase', padding:'0 8px', marginBottom:4, marginTop:4 },
-  navItem: { padding:'8px 12px', fontSize:13, color:'#9ca3af', borderRadius:8, cursor:'pointer' },
-  navActive: { background:'#6c63ff', color:'#fff', fontWeight:600 },
-  userChip: { marginTop:'auto', background:'#f5f3ff', borderRadius:10, padding:'8px 10px', display:'flex', alignItems:'center', gap:8 },
-  avatar: { width:30, height:30, borderRadius:'50%', background:'#6c63ff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:700, color:'#fff', flexShrink:0 },
-  userName: { fontSize:12, fontWeight:600, color:'#1e1b4b' },
-  userRole: { fontSize:10, color:'#9ca3af' },
   main: { flex:1, display:'flex', flexDirection:'column', minWidth:0 },
-  topbar: { background:'#fff', borderBottom:'0.5px solid #ede9fe', padding:'14px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' },
-  pageTitle: { fontSize:20, fontWeight:800, color:'#1e1b4b' },
-  pageSub: { fontSize:12, color:'#9ca3af', marginTop:2 },
-  iconBtn: { width:34, height:34, background:'#f5f3ff', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', border:'0.5px solid #ede9fe', cursor:'pointer' },
   content: { flex:1, padding:20, overflow:'auto' },
   statCard: { background:'#fff', borderRadius:14, padding:16, border:'0.5px solid #ede9fe' },
   statLabel: { fontSize:10, color:'#9ca3af', textTransform:'uppercase', fontWeight:600, marginBottom:4 },

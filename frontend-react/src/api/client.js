@@ -1,4 +1,4 @@
-const BASE = 'http://localhost:5005/api'
+const BASE = `http://${window.location.hostname}:5005/api`
 
 export const Auth = {
   token: () => localStorage.getItem('sm_token'),
